@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>T-Shirt Store</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .product-image { max-width:100%; height:200px; object-fit:cover; }
+    body { background-color: #f8f9fa; }
+    .cart-item-img { width: 50px; height: 50px; object-fit: cover; border-radius: 4px; }
+    .size-badge { font-size: 0.8rem; margin-left: 5px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">T-Shirt Shop</a>
+    <button class="btn btn-outline-light ms-auto" id="btn-cart">
+      🛒 Cart (<span id="cart-count">0</span>)
+    </button>
+  </div>
+</nav>
+
+<div class="container my-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Our Collection</h2>
+    <input class="form-control w-25" id="search" placeholder="Search...">
+  </div>
+  <div class="row" id="products-list"></div>
+</div>
+
+<div class="modal fade" id="cartModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-md">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Shopping Cart</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="cart-items-container">
+          </div>
+        <hr>
+        <div class="d-flex justify-content-between fw-bold">
+          <span>Total:</span>
+          <span>$<span id="cart-total">0.00</span></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" id="checkout">Checkout</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/bundle.min.js"></script>
+<script>
+  let products = [
+    { id: 1, title: 'White T-Shirt', description: '100% Organic cotton.', price: 10.00, image: 'white.jpg' },
+    { id: 2, title: 'Black T-Shirt', description: '100% Organic cotton.', price: 10.00, image: 'black.jpg' },
+    { id: 3, title: 'Yellow T-shirt', description: '100% Organic cotton.', price: 10.00, image: 'yellow.jpg' }
+  ];
+
+  let cart = [];
+
+  function renderProducts(filter = '') {
+    const list = document.getElementById('products-list');
+    list.innerHTML = '';
+    
+    products.filter(p => p.title.toLowerCase().includes(filter.toLowerCase())).forEach(p => {
+      list.innerHTML += `
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 shadow-sm border-0">
+            <img src="${p.image}" class="card-img-top product-image" alt="${p.title}">
+            <div class="card-body">
+              <h5 class="card-title">${p.title}</h5>
+              <p class="text-muted small">${p.description}</p>
+              
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Select Size:</label>
+                <select class="form-select form-select-sm" id="size-${p.id}">
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                </select>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold">$${p.price.toFixed(2)}</span>
+                <button class="btn btn-dark btn-sm" onclick="addToCart(${p.id})">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    });
+  }
+
+  function addToCart(productId) {
+    const product = products.find(p => p.id === productId);
+    const selectedSize = document.getElementById(`size-${productId}`).value;
+    
+    // Create a unique entry for the cart
+    const cartEntry = {
+      cartId: Date.now() + Math.random(), // Unique ID to allow removing specific items
+      ...product,
+      size: selectedSize
+    };
+
+    cart.push(cartEntry);
+    updateCartUI();
+  }
+
+  function removeFromCart(cartId) {
+    cart = cart.filter(item => item.cartId !== cartId);
+    updateCartUI();
+  }
+
+  function updateCartUI() {
+    const countElement = document.getElementById('cart-count');
+    const container = document.getElementById('cart-items-container');
+    const totalElement = document.getElementById('cart-total');
+    
+    countElement.innerText = cart.length;
+    container.innerHTML = '';
+    let total = 0;
+
+    if (cart.length === 0) {
+      container.innerHTML = '<p class="text-center text-muted">Your cart is empty.</p>';
+    } else {
+      cart.forEach(item => {
+        total += item.price;
+        container.innerHTML += `
+          <div class="d-flex align-items-center mb-3 border-bottom pb-2">
+            <img src="${item.image}" class="cart-item-img me-3">
+            <div class="flex-grow-1">
+              <h6 class="mb-0">${item.title} <span class="badge bg-secondary size-badge">${item.size}</span></h6>
+              <small class="text-muted">$${item.price.toFixed(2)}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${item.cartId})">
+              &times;
+            </button>
+          </div>`;
+      });
+    }
+    totalElement.innerText = total.toFixed(2);
+  }
+
+  document.getElementById('search').addEventListener('input', (e) => renderProducts(e.target.value));
+  document.getElementById('btn-cart').addEventListener('click', () => {
+    new bootstrap.Modal(document.getElementById('cartModal')).show();
+  });
+  document.getElementById('checkout').addEventListener('click', () => {
+    if(cart.length === 0) return alert("Your cart is empty!");
+    alert("Order successful! Thank you.");
+    cart = [];
+    updateCartUI();
+    bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
+  });
+
+  renderProducts();
+</script>
+</body>
+</html>
